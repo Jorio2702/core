@@ -36,6 +36,8 @@
                 if (!$("#grid-jobs").hasClass('tabulator')) {
                     let grid_jobs = $("#grid-jobs").UIBootgrid({
                         search:'/api/diagnostics/ping/search_jobs',
+                        del:'/api/diagnostics/ping/remove/',
+                        datakey: "id",
                         options:{
                             formatters: {
                                 "commands": function (column, row) {
@@ -56,7 +58,18 @@
                                     }
                                 }
                             }
-                        }
+                        },
+                        // commands: {
+                        //     edit: {
+                        //         filter: (cell) => cell.getData().row-id.includes('-')
+                        //     },
+                        //     copy: {
+                        //         filter: (cell) => cell.getData().row-id.includes('-')
+                        //     },
+                        //     delete: {
+                        //         filter: (cell) => cell.getData().row-id.includes('-')
+                        //     }
+                        // },
                     });
                     grid_jobs.on('loaded.rs.jquery.bootgrid', function() {
                         $(".command-start").click(function(){
@@ -116,7 +129,7 @@
       </div>
     </div>
      <div id="ping_jobs" class="tab-pane fade in">
-       <table id="grid-jobs" class="table table-condensed table-hover table-striped table-responsive">
+       <table id="grid-jobs" class="table table-condensed table-hover table-striped table-responsive" data-editDialog="DialogAlias">
            <thead>
              <tr>
                  <th data-column-id="status" data-width="2em"  data-sortable="false" data-formatter="status">&nbsp;</th>
@@ -136,6 +149,15 @@
            </thead>
            <tbody>
            </tbody>
+           <tfoot>
+                <tr>
+                    <td></td>
+                    <td>
+                        <button data-action="add" type="button" class="btn btn-xs btn-primary"><span class="fa fa-fw fa-plus"></span></button>
+                        <button data-action="deleteSelected" type="button" class="btn btn-xs btn-default"><span class="fa fa-fw fa-trash-o"></span></button>
+                    </td>
+                </tr>
+           </tfoot>
        </table>
      </div>
 </div>
