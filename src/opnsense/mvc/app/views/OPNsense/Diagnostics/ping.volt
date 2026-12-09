@@ -85,7 +85,7 @@
                                     batchApiCalls(ids, '/api/diagnostics/ping/start/')
                                         .then(() => grid_jobs.bootgrid('reload'));
                                 },
-                                title: 'Start Selected',
+                                title: '{{ lang._('Start Selected') }}',
                                 classname: 'fa fa-fw fa-check-square-o',
                                 sequence: 100,
                                 footer: true,
@@ -101,7 +101,7 @@
                                     batchApiCalls(ids, '/api/diagnostics/ping/stop/')
                                         .then(() => grid_jobs.bootgrid('reload'));
                                 },
-                                title: 'Stop Selected',
+                                title: '{{ lang._('Stop Selected') }}',
                                 classname: 'fa fa-fw fa-square-o',
                                 sequence: 150,
                                 footer: true,
