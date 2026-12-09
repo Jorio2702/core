@@ -31,13 +31,28 @@
             formatTokenizersUI();
             $('.selectpicker').selectpicker('refresh');
         });
+
+        const batchApiCalls = async (ids, endpoint) => {
+            for (let i = 0; i < ids.length; i += 40) {
+                const batch = ids.slice(i, i + 40);
+                try {
+                    await $.ajax({
+                        type: 'POST',
+                        url: endpoint + batch.join(),
+                    });
+                } catch (error) {
+                    console.error('Ping batch failed:', batch, error);
+                }
+            }
+        };
+
         $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
             if (e.target.id == 'ping_jobs_tab') {
                 if (!$("#grid-jobs").hasClass('tabulator')) {
                     let grid_jobs = $("#grid-jobs").UIBootgrid({
                         search:'/api/diagnostics/ping/search_jobs',
                         del:'/api/diagnostics/ping/remove/',
-                        datakey: "id",
+                        datakey: 'id',
                         options:{
                             formatters: {
                                 "commands": function (column, row) {
@@ -59,17 +74,40 @@
                                 }
                             }
                         },
-                        // commands: {
-                        //     edit: {
-                        //         filter: (cell) => cell.getData().row-id.includes('-')
-                        //     },
-                        //     copy: {
-                        //         filter: (cell) => cell.getData().row-id.includes('-')
-                        //     },
-                        //     delete: {
-                        //         filter: (cell) => cell.getData().row-id.includes('-')
-                        //     }
-                        // },
+                        commands:{
+                            startbatch:{
+                                method: function(event) {
+                                    event.stopPropagation();
+                                    const bootgrid = grid_jobs.data('UIBootgrid');
+                                    const rows = bootgrid.table.getSelectedData();
+                                    if (!rows.length) return;
+                                    const ids = rows.map(row => row.id);
+                                    batchApiCalls(ids, '/api/diagnostics/ping/start/')
+                                        .then(() => grid_jobs.bootgrid('reload'));
+                                },
+                                title: 'Start Selected',
+                                classname: 'fa fa-fw fa-check-square-o',
+                                sequence: 100,
+                                footer: true,
+                                primary: true,
+                            },
+                            stopbatch:{
+                                method: function(event) {
+                                    event.stopPropagation();
+                                    const bootgrid = grid_jobs.data('UIBootgrid');
+                                    const rows = bootgrid.table.getSelectedData();
+                                    if (!rows.length) return;
+                                    const ids = rows.map(row => row.id);
+                                    batchApiCalls(ids, '/api/diagnostics/ping/stop/')
+                                        .then(() => grid_jobs.bootgrid('reload'));
+                                },
+                                title: 'Stop Selected',
+                                classname: 'fa fa-fw fa-square-o',
+                                sequence: 150,
+                                footer: true,
+                                primary: true,
+                            },
+                        },
                     });
                     grid_jobs.on('loaded.rs.jquery.bootgrid', function() {
                         $(".command-start").click(function(){
@@ -103,18 +141,9 @@
                 let callb = async function (data) {
                     if (data.result && data.result === 'ok') {
                         const uuids = data.uuids;
-                        for (let i = 0; i < uuids.length; i += 40) {
-                            const batch = uuids.slice(i, i + 40);
-                            try {
-                                await $.ajax({
-                                    type: 'POST',
-                                    url: '/api/diagnostics/ping/start/' + batch.join(),
-                                });
-                            } catch (error) {
-                                console.error('Ping batch failed:', batch, error);
-                            }
-                        }
+                        const requests = batchApiCalls(uuids, '/api/diagnostics/ping/start/');
                         $("#ping_jobs_tab").click();
+                        requests.then(() => $("#grid-jobs").bootgrid('reload'));
                     }
                     dfObj.reject(); /* do not execute regular data_endpoint */
                 }
@@ -163,7 +192,6 @@
                 <tr>
                     <td></td>
                     <td>
-                        <button data-action="add" type="button" class="btn btn-xs btn-primary"><span class="fa fa-fw fa-plus"></span></button>
                         <button data-action="deleteSelected" type="button" class="btn btn-xs btn-default"><span class="fa fa-fw fa-trash-o"></span></button>
                     </td>
                 </tr>
